@@ -1,23 +1,43 @@
-"""HastaVak application entry point."""
+"""HastaVak application entry point (webview version).
 
-import sys
+Launches a desktop window using pywebview with an HTML/CSS/JS frontend
+and a Python backend handling OpenCV, MediaPipe, and scikit-learn.
+"""
+
 import os
+import sys
+import webview
 
-# Ensure the project root is on the path so the ui/vision/gesture packages
-# can be imported regardless of the working directory.
+from api import Api
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import tkinter as tk
-from ui.app import HastaVakApp
+HTML_FILE = os.path.join(ROOT, "web", "index.html")
 
 
 def main():
-    """Create the Tkinter root window and launch HastaVak."""
-    root = tk.Tk()
-    app = HastaVakApp(root)
-    root.mainloop()
+    """Create the webview window and start the application."""
+    api = Api()
+
+    window = webview.create_window(
+        title="HastaVak (हस्तवाक्) - Hand Gesture Recognition",
+        url=HTML_FILE,
+        js_api=api,
+        width=1100,
+        height=750,
+        min_size=(900, 650),
+        text_select=False,
+    )
+
+    # Clean up resources when the window closes.
+    def on_closed():
+        api.close()
+
+    window.events.closed += on_closed
+
+    webview.start(debug=False)
 
 
 if __name__ == "__main__":

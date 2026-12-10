@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HastaVak (हस्तवाक्) - Hand Gesture Recognition</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo" id="logo">SCHOOL<br>LOGO</div>
+        <div class="title">
+            <h1>HastaVak (हस्तवाक्)</h1>
+            <p class="tagline">Turning Gestures into Words.</p>
+            <p class="event">ABHA Science Fair 2026</p>
+            <p class="school">Sri Kanchi Kamakoti Sankara Vidyalaya</p>
+        </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="tabs-container">
+        <div class="tabs">
+            <button class="tab active" data-tab="live">Live Detection</button>
+            <button class="tab" data-tab="train">Train Gestures</button>
+        </div>
+
+        <!-- Live Detection Tab -->
+        <div class="tab-content" id="tab-live">
+            <div class="live-split">
+                <!-- Left: Camera -->
+                <div class="camera-card">
+                    <div class="camera-placeholder" id="live-placeholder">
+                        Camera not started<br>
+                        <span style="font-size: 0.9em; opacity: 0.8;">Click 'Start Camera' to begin</span>
+                    </div>
+                    <img id="live-feed" class="camera-feed" alt="Live camera feed">
+                </div>
+
+                <!-- Right: Detected text + buttons -->
+                <div class="live-info">
+                    <div class="detection-info">
+                        <label class="label">Detected Hand Gesture:</label>
+                        <div id="gesture-text" class="gesture-text">Recognized text will show up here</div>
+                        <div id="meaning-text" class="meaning-text"></div>
+                        <div id="confidence-text" class="confidence-text"></div>
+                    </div>
+
+                    <div class="live-controls">
+                        <button id="btn-start" class="btn btn-primary">Start Camera</button>
+                        <button id="btn-stop" class="btn btn-danger" disabled>Stop Camera</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Train Gestures Tab -->
+        <div class="tab-content" id="tab-train" style="display: none;">
+            <div class="train-split">
+                <!-- Left: Camera preview -->
+                <div class="camera-card">
+                    <div class="camera-placeholder" id="train-placeholder">
+                        Camera not started<br>
+                        <span style="font-size: 0.9em; opacity: 0.8;">Click 'Start Collection' to begin</span>
+                    </div>
+                    <img id="train-feed" class="camera-feed" alt="Training camera feed">
+                </div>
+
+                <!-- Right: Controls -->
+                <div class="train-controls">
+                    <div class="form-card">
+                        <label>Gesture name:</label>
+                        <input type="text" id="gesture-name" placeholder="e.g. Namaste">
+
+                        <label>Meaning:</label>
+                        <input type="text" id="gesture-meaning" placeholder="e.g. Respectful greeting">
+
+                        <button id="btn-save-gesture" class="btn btn-primary">Save Gesture</button>
+                    </div>
+
+                    <div class="collection-card">
+                        <div class="collection-buttons">
+                            <button id="btn-collect-start" class="btn btn-primary">Start Collection</button>
+                            <button id="btn-collect-stop" class="btn btn-danger" disabled>Stop Collection</button>
+                        </div>
+                        <div id="sample-count" class="sample-count">Samples: 0</div>
+
+                        <div class="train-section">
+                            <button id="btn-train" class="btn btn-success">Train Model</button>
+                        </div>
+                    </div>
+
+                    <div class="gestures-card">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 600;">Registered gestures:</label>
+                        <div id="gestures-list" class="gestures-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+        <span id="status-text">Ready</span>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="creator">Venkata Vishnu</div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
