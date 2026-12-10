@@ -4,6 +4,12 @@ Two tabs:
     1. Live Detection  - webcam feed, landmark overlay, gesture recognition.
     2. Train Gestures  - collect samples, save gestures, train the model.
 
+Layout:
+    - Header: school logo on the left, title centered.
+    - Live tab: camera feed on the left, detected text + buttons on the right.
+    - Train tab: camera preview on the left (same size), form controls on the right.
+    - Footer: "Venkata Vishnu" centered in grey.
+
 The camera runs on a background thread so the UI stays responsive. All
 Tkinter updates happen on the main thread via root.after polling.
 """
@@ -35,6 +41,9 @@ DISPLAY_HEIGHT = 480
 # Polling interval (ms) for the UI update loop (~30 FPS).
 UI_POLL_MS = 30
 
+# Path to the school logo (user drops their logo here).
+SCHOOL_LOGO_PATH = "assets/school_logo.png"
+
 
 class HastaVakApp:
     """Main application window."""
@@ -42,8 +51,8 @@ class HastaVakApp:
     def __init__(self, root):
         self.root = root
         self.root.title("HastaVak (हस्तवाक्) - Hand Gesture Recognition")
-        self.root.geometry("900x700")
-        self.root.minsize(800, 600)
+        self.root.geometry("1000x700")
+        self.root.minsize(900, 650)
 
         # Core components.
         self.camera = Camera(camera_index=0)
@@ -69,33 +78,49 @@ class HastaVakApp:
 
     # ------------------------------------------------------------------ UI
     def _build_ui(self):
-        # --- Header ---
+        # --- Header: logo on left, title centered ---
         header = ttk.Frame(self.root, padding=15)
         header.pack(fill=tk.X)
 
+        header_row = ttk.Frame(header)
+        header_row.pack(fill=tk.X, pady=(0, 10))
+
+        # School logo placeholder on the left.
+        self.logo_label = tk.Label(header_row, bg="#222222", width=12, height=5)
+        self.logo_label.pack(side=tk.LEFT, padx=(0, 20))
+        self._load_logo_placeholder()
+
+        # Centered title block.
+        title_frame = ttk.Frame(header_row)
+        title_frame.pack(side=tk.LEFT, expand=True, anchor=tk.CENTER)
+
         ttk.Label(
-            header,
+            title_frame,
             text="HastaVak (हस्तवाक्)",
-            font=("Segoe UI", 24, "bold"),
-        ).pack(anchor=tk.W)
+            font=("Segoe UI", 26, "bold"),
+            anchor=tk.CENTER,
+        ).pack()
         ttk.Label(
-            header,
+            title_frame,
             text="Turning Gestures into Words.",
-            font=("Segoe UI", 13, "italic"),
+            font=("Segoe UI", 14, "italic"),
             foreground="#555555",
-        ).pack(anchor=tk.W, pady=(2, 0))
+            anchor=tk.CENTER,
+        ).pack(pady=(4, 0))
         ttk.Label(
-            header,
+            title_frame,
             text="ABHA Science Fair 2026",
-            font=("Segoe UI", 11),
+            font=("Segoe UI", 12),
             foreground="#555555",
-        ).pack(anchor=tk.W, pady=(6, 0))
+            anchor=tk.CENTER,
+        ).pack(pady=(6, 0))
         ttk.Label(
-            header,
+            title_frame,
             text="Sri Kanchi Kamakoti Sankara Vidyalaya",
-            font=("Segoe UI", 11),
+            font=("Segoe UI", 12),
             foreground="#555555",
-        ).pack(anchor=tk.W)
+            anchor=tk.CENTER,
+        ).pack()
 
         # --- Tabs ---
         self.notebook = ttk.Notebook(self.root)
@@ -103,6 +128,17 @@ class HastaVakApp:
 
         self._build_live_tab()
         self._build_train_tab()
+
+        # --- Footer: just "Venkata Vishnu" centered in grey ---
+        footer = ttk.Frame(self.root, padding=10)
+        footer.pack(fill=tk.X, side=tk.BOTTOM)
+        ttk.Label(
+            footer,
+            text="Venkata Vishnu",
+            font=("Segoe UI", 11),
+            foreground="#666666",
+            anchor=tk.CENTER,
+        ).pack()
 
         # --- Status bar ---
         self.status_var = tk.StringVar(value="Ready")
@@ -115,65 +151,132 @@ class HastaVakApp:
         )
         status.pack(fill=tk.X, side=tk.BOTTOM)
 
+    def _load_logo_placeholder(self):
+        """Load school logo if present, otherwise show placeholder text."""
+        try:
+            img = Image.open(SCHOOL_LOGO_PATH)
+            img = img.resize((100, 100), Image.Resampling.LANCZOS)
+            photo = ImageTk.PhotoImage(image=img)
+            self.logo_label.configure(image=photo, text="")
+            self.logo_label.image = photo  # keep reference
+        except Exception:
+            # Placeholder: show a simple box with text.
+            self.logo_label.configure(
+                text="SCHOOL\nLOGO",
+                fg="#ffffff",
+                bg="#222222",
+                font=("Segoe UI", 10, "bold"),
+                anchor=tk.CENTER,
+            )
+
+    # ==================================================================
+    # LIVE DETECTION TAB
+    # ==================================================================
     def _build_live_tab(self):
         tab = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(tab, text="Live Detection")
 
-        # Video feed.
-        self.live_video = tk.Label(tab, bg="#222222", relief=tk.SUNKEN)
-        self.live_video.pack(pady=(0, 10))
+        # Split: camera on left, info + buttons on right.
+        split = ttk.Frame(tab)
+        split.pack(fill=tk.BOTH, expand=True)
 
-        # Gesture name (prominent).
-        self.live_gesture_var = tk.StringVar(value="--")
+        # Left: camera feed (placeholder when off).
+        self.live_video = tk.Label(split, bg="#222222", relief=tk.SUNKEN)
+        self.live_video.pack(side=tk.LEFT, padx=(0, 15), expand=True, fill=tk.BOTH)
+        self._show_live_placeholder()
+
+        # Right: detected text + buttons.
+        right = ttk.Frame(split, padding=10)
+        right.pack(side=tk.RIGHT, fill=tk.Y)
+
+        # Detected gesture info (on the left of the right panel).
+        info_frame = ttk.Frame(right)
+        info_frame.pack(fill=tk.Y, pady=(0, 20))
+
+        ttk.Label(
+            info_frame,
+            text="Detected Hand Gesture:",
+            font=("Segoe UI", 11, "bold"),
+            foreground="#555555",
+            anchor=tk.W,
+        ).pack(anchor=tk.W, pady=(0, 4))
+
+        self.live_gesture_var = tk.StringVar(value="Recognized text will show up here")
         self.live_gesture = ttk.Label(
-            tab,
+            info_frame,
             textvariable=self.live_gesture_var,
-            font=("Segoe UI", 28, "bold"),
-            anchor=tk.CENTER,
+            font=("Segoe UI", 18, "bold"),
+            anchor=tk.W,
         )
-        self.live_gesture.pack(fill=tk.X, pady=(0, 4))
+        self.live_gesture.pack(anchor=tk.W, pady=(0, 6))
 
-        # Meaning.
         self.live_meaning_var = tk.StringVar(value="")
         self.live_meaning = ttk.Label(
-            tab,
+            info_frame,
             textvariable=self.live_meaning_var,
-            font=("Segoe UI", 14),
+            font=("Segoe UI", 13),
             foreground="#333333",
-            anchor=tk.CENTER,
+            anchor=tk.W,
         )
-        self.live_meaning.pack(fill=tk.X, pady=(0, 6))
+        self.live_meaning.pack(anchor=tk.W, pady=(0, 6))
 
-        # Confidence.
         self.live_conf_var = tk.StringVar(value="")
         self.live_conf = ttk.Label(
-            tab,
+            info_frame,
             textvariable=self.live_conf_var,
             font=("Segoe UI", 11),
             foreground="#666666",
-            anchor=tk.CENTER,
+            anchor=tk.W,
         )
-        self.live_conf.pack(fill=tk.X, pady=(0, 10))
+        self.live_conf.pack(anchor=tk.W)
 
-        # Buttons.
-        btn_frame = ttk.Frame(tab)
-        btn_frame.pack()
+        # Buttons on the right side.
+        btn_frame = ttk.Frame(right)
+        btn_frame.pack(fill=tk.Y)
         self.btn_live_start = ttk.Button(
             btn_frame, text="Start Camera", command=self._start_live
         )
-        self.btn_live_start.pack(side=tk.LEFT, padx=5)
+        self.btn_live_start.pack(pady=(0, 8))
         self.btn_live_stop = ttk.Button(
             btn_frame, text="Stop Camera", command=self._stop_live, state=tk.DISABLED
         )
-        self.btn_live_stop.pack(side=tk.LEFT, padx=5)
+        self.btn_live_stop.pack()
 
+    def _show_live_placeholder(self):
+        """Show a placeholder message on the video feed when camera is off."""
+        self.live_video.configure(
+            text="Camera not started\nClick 'Start Camera' to begin",
+            fg="#ffffff",
+            bg="#222222",
+            font=("Segoe UI", 12),
+            anchor=tk.CENTER,
+            image="",
+        )
+        self.live_video.image = None
+
+    # ==================================================================
+    # TRAIN GESTURES TAB
+    # ==================================================================
     def _build_train_tab(self):
         tab = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(tab, text="Train Gestures")
 
+        # Split: camera preview on left (same size as live), controls on right.
+        split = ttk.Frame(tab)
+        split.pack(fill=tk.BOTH, expand=True)
+
+        # Left: camera preview placeholder (same size as live tab).
+        self.train_video = tk.Label(split, bg="#222222", relief=tk.SUNKEN)
+        self.train_video.pack(side=tk.LEFT, padx=(0, 15), expand=True, fill=tk.BOTH)
+        self._show_train_placeholder()
+
+        # Right: all controls.
+        right = ttk.Frame(split, padding=10)
+        right.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+
         # Inputs.
-        form = ttk.Frame(tab)
-        form.pack(fill=tk.X, pady=(0, 10))
+        form = ttk.Frame(right)
+        form.pack(fill=tk.X, pady=(0, 15))
 
         ttk.Label(form, text="Gesture name:").grid(row=0, column=0, sticky=tk.W)
         self.train_name_var = tk.StringVar()
@@ -192,13 +295,9 @@ class HastaVakApp:
         )
         self.btn_save_gesture.grid(row=2, column=0, columnspan=2, pady=(12, 0))
 
-        # Video preview.
-        self.train_video = tk.Label(tab, bg="#222222", relief=tk.SUNKEN)
-        self.train_video.pack(pady=(0, 8))
-
         # Collection controls.
-        coll = ttk.Frame(tab)
-        coll.pack()
+        coll = ttk.Frame(right)
+        coll.pack(fill=tk.X, pady=(0, 10))
         self.btn_collect_start = ttk.Button(
             coll, text="Start Collection", command=self._start_collection
         )
@@ -210,22 +309,34 @@ class HastaVakApp:
 
         # Sample count.
         self.train_count_var = tk.StringVar(value="Samples: 0")
-        ttk.Label(tab, textvariable=self.train_count_var, font=("Segoe UI", 11)).pack(
-            pady=(8, 4)
+        ttk.Label(right, textvariable=self.train_count_var, font=("Segoe UI", 11)).pack(
+            pady=(0, 15), anchor=tk.W
         )
 
         # Train model.
         self.btn_train = ttk.Button(
-            tab, text="Train Model", command=self._train_model
+            right, text="Train Model", command=self._train_model
         )
-        self.btn_train.pack(pady=(6, 0))
+        self.btn_train.pack(anchor=tk.W, pady=(0, 15))
 
         # Existing gestures list.
-        ttk.Label(tab, text="Registered gestures:", font=("Segoe UI", 10, "bold")).pack(
-            pady=(14, 2), anchor=tk.W
+        ttk.Label(
+            right, text="Registered gestures:", font=("Segoe UI", 10, "bold")
+        ).pack(anchor=tk.W, pady=(0, 4))
+        self.gesture_listbox = tk.Listbox(right, height=6, width=40)
+        self.gesture_listbox.pack(fill=tk.BOTH, expand=True)
+
+    def _show_train_placeholder(self):
+        """Show a placeholder message on the train video preview."""
+        self.train_video.configure(
+            text="Camera not started\nClick 'Start Collection' to begin",
+            fg="#ffffff",
+            bg="#222222",
+            font=("Segoe UI", 12),
+            anchor=tk.CENTER,
+            image="",
         )
-        self.gesture_listbox = tk.Listbox(tab, height=6, width=40)
-        self.gesture_listbox.pack(fill=tk.X)
+        self.train_video.image = None
 
     # ------------------------------------------------------------------ helpers
     def _load_existing_model(self):
@@ -287,9 +398,8 @@ class HastaVakApp:
         self.camera.stop()
         self.btn_live_start.configure(state=tk.NORMAL)
         self.btn_live_stop.configure(state=tk.DISABLED)
-        self.live_video.configure(image="")
-        self.live_video.image = None
-        self.live_gesture_var.set("--")
+        self._show_live_placeholder()
+        self.live_gesture_var.set("Recognized text will show up here")
         self.live_meaning_var.set("")
         self.live_conf_var.set("")
         self.status_var.set("Camera stopped.")
@@ -333,8 +443,7 @@ class HastaVakApp:
         self.camera.stop()
         self.btn_collect_start.configure(state=tk.NORMAL)
         self.btn_collect_stop.configure(state=tk.DISABLED)
-        self.train_video.configure(image="")
-        self.train_video.image = None
+        self._show_train_placeholder()
         self._update_sample_count()
         self.status_var.set("Collection stopped.")
 
@@ -381,7 +490,7 @@ class HastaVakApp:
     def _process_live(self, landmarks):
         """Run recognition on detected landmarks and update live labels."""
         if landmarks is None:
-            self.live_gesture_var.set("--")
+            self.live_gesture_var.set("Recognized text will show up here")
             self.live_meaning_var.set("")
             self.live_conf_var.set("")
             self.status_var.set("No hand detected.")
